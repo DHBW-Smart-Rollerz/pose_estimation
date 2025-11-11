@@ -102,8 +102,6 @@ private:
 
     void timer_callback()
     {
-        RCLCPP_INFO(this->get_logger(), "Timer called!");
-
         double u[2] = {this->steering_angle, this->imu_acc}; // delta, acc_y
         double z[2] = {this->imu_gyro, this->sensor_velocity};   // gyro_z, v_x
         double pose_result[3];
