@@ -32,38 +32,44 @@ public:
         std::string pub_ekf_state_topic = this->get_parameter("pub_ekf_state_topic").as_string();
         int estimation_interval_milliseconds = this->get_parameter("estimation_interval_milliseconds").as_int();
 
+        rclcpp::QoS qos_profile(1);
+        qos_profile.best_effort();
+
         pose_publisher_ = this->create_publisher<geometry_msgs::msg::Pose>(pub_pose_topic, 1);
         state_publisher_ = this->create_publisher<geometry_msgs::msg::Twist>(pub_ekf_state_topic, 1);
 
         auto imu_callback_ = [this](sensor_msgs::msg::Imu::UniquePtr msg) {
+            // Check for NaN in the specific fields you are using
+            if (std::isnan(msg->angular_velocity.z) || std::isnan(msg->linear_acceleration.x)) {
+                RCLCPP_WARN(this->get_logger(), "IMU data contains NaN. Skipping message.");
+                return;
+            }
             this->imu_gyro = msg->angular_velocity.z;
             this->imu_acc = msg->linear_acceleration.x;
-            RCLCPP_INFO(this->get_logger(), "I heard: gyro: '%lf', acceleration: '%lf",
-                        this->imu_gyro, this->imu_acc);
-
         };
 
         auto velocity_callback = [this](std_msgs::msg::Float32::UniquePtr msg) {
+            // Check for NaN in float data
+            if (std::isnan(msg->data)) {
+                RCLCPP_WARN(this->get_logger(), "Velocity data contains NaN. Skipping message.");
+                return; 
+            }
             this->sensor_velocity = msg->data;
-            RCLCPP_INFO(this->get_logger(), "I heard: velocity: '%f'", this->sensor_velocity);
-
         };
 
         auto steering_angle_callback = [this](std_msgs::msg::Int16::UniquePtr msg) {
             this->steering_angle = ((double) msg->data) * (M_PI / 180.0); // convert to radians
-            RCLCPP_INFO(this->get_logger(), "I heard: steering angle: '%lf'", this->steering_angle);
-
         };
 
 
         imu_subscription_ = this->create_subscription<sensor_msgs::msg::Imu>(
-            sub_imu_topic, 1, imu_callback_);
+            sub_imu_topic, qos_profile, imu_callback_);
 
         velocity_subscription_ = this->create_subscription<std_msgs::msg::Float32>(
-            sub_velocity_topic, 1, velocity_callback);
+            sub_velocity_topic, qos_profile, velocity_callback);
 
         control_angle_subscription_ = this->create_subscription<std_msgs::msg::Int16>(
-            sub_steering_angle_topic, 1, steering_angle_callback);        
+            sub_steering_angle_topic, qos_profile, steering_angle_callback);        
 
         double dt = (double)estimation_interval_milliseconds;
         dt = dt / 1000;
