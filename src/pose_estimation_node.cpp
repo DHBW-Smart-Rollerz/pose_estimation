@@ -1,5 +1,6 @@
 #include <memory>
 #include "rclcpp/rclcpp.hpp"
+#include "frame_tracing/traced_node.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "std_msgs/msg/float32.hpp"
 #include "std_msgs/msg/int16.hpp"
@@ -13,11 +14,12 @@
 // Within the node, handlers for dynamic bicycle model and EKF could be used
 // MATLAB Models for EKF, DMB -> Generated C++ Classes -> Ros2 Node
 
-class PoseEstimationNode : public rclcpp::Node
+// TracedNode: reports the callbacks to the runtime analysis while it is enabled
+class PoseEstimationNode : public frame_tracing::TracedNode
 {
 public:
   PoseEstimationNode()
-  : Node("pose_estimation_node")
+  : TracedNode("pose_estimation_node")
   {
     this->declare_parameter("sub_imu_topic", "/sensor/imu");
     this->declare_parameter("sub_velocity_topic", "/sensor/velocity");

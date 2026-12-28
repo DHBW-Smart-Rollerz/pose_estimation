@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.8)
 project(pose_estimation)
 
-# Default to C++14
+# Default to C++17
 if(NOT CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 14)
+  set(CMAKE_CXX_STANDARD 17)
 endif()
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -16,6 +16,7 @@ find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(frame_tracing REQUIRED)
 
 # uncomment the following section in order to fill in
 # further dependencies manually.
@@ -27,6 +28,7 @@ include_directories(${CMAKE_SOURCE_DIR}/peInterface/interface)
 file(GLOB PE_INTERFACE_SOURCES "${CMAKE_SOURCE_DIR}/peInterface/*.cpp")
 add_executable(pose_estimation_node src/pose_estimation_node.cpp ${PE_INTERFACE_SOURCES})
 ament_target_dependencies(pose_estimation_node rclcpp std_msgs geometry_msgs sensor_msgs)
+target_link_libraries(pose_estimation_node frame_tracing::frame_tracing)
 
 install(TARGETS pose_estimation_node DESTINATION lib/${PROJECT_NAME})
 
